@@ -1,4 +1,6 @@
 const redirects = {
+"/cal2027.pdf":"https://drive.google.com/uc?export=download&id=1HQab9G5Va2jXk0CrECz7JYFUDRUon6Jz",
+"/cal2027.jpg":"https://drive.google.com/uc?export=download&id=1lruqTtFOr7IuQLDM8IgOLMjlKJg00cZ",
 
 "/cal2026.pdf":"https://drive.google.com/uc?export=download&id=1jc_oIf5tSoTTaZq3IbtT3DSlWnrq8rzG",
 "/cal2026.jpg":"https://drive.google.com/uc?export=download&id=1f3PM0UYG9Iad2ULI5dHiJ5FkP5YBwWp7",
