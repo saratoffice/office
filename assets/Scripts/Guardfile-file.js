@@ -342,18 +342,18 @@
       return compareDocuments(a, b, category);
     });
 
-    // Food Policy, Paddy MSP and Proc Guidelines also show the file size
-    const showSize = YEAR_FIRST_CATEGORIES.includes(
+    // Yearly categories come from the Calendars sheet
+    const isYearly = YEAR_FIRST_CATEGORIES.includes(
       normalizeCategory(category)
     );
 
     const tableHeader = `
-      <table class="csv-table${showSize ? " has-size" : ""}">
+      <table class="csv-table has-size">
         <thead>
           <tr>
             <th>S.No.</th>
             <th>Subject</th>
-            ${showSize ? "<th>Size</th>" : ""}
+            <th>Size</th>
             <th>Download</th>
             <th>Share</th>
           </tr>
@@ -365,10 +365,10 @@
       return tableHeader + `
         <tbody>
           <tr>
-            <td colspan="${showSize ? 5 : 4}"
+            <td colspan="5"
                 style="text-align:center;padding:40px;">
               📁 No documents for ${escapeHTML(category)}
-              ${showSize && yearlyError
+              ${isYearly && yearlyError
                 ? "<br><small>" + escapeHTML(yearlyError) + "</small>"
                 : ""}
             </td>
@@ -410,11 +410,9 @@
         <tr>
           <td>${idx + 1}</td>
           <td>${subject}</td>
-          ${showSize
-            ? "<td>" + (row["File Size (MB)"]
-                ? escapeHTML(row["File Size (MB)"]) + " MB"
-                : "—") + "</td>"
-            : ""}
+          <td>${row["File Size (MB)"]
+            ? escapeHTML(row["File Size (MB)"]) + " MB"
+            : "—"}</td>
           <td>${downloadButton}</td>
           <td>${shareButton}</td>
         </tr>
@@ -704,15 +702,27 @@
 
       // With two files of one type, the latest one (has a Short Name) wins
       if (!years[year][type] || row["Short Name"]) {
-        years[year][type] =
-          "https://saratrout.in/downloads/Calendars/" + id;
+        years[year][type] = {
+          link: "https://saratrout.in/downloads/Calendars/" + id,
+          size: row["File Size (MB)"]
+        };
       }
 
     });
 
-    function cell(link) {
-      return link
-        ? `<td><a href="${escapeHTML(link)}" target="_blank"
+    function sizeCell(files) {
+      const parts = [["PDF", files.pdf], ["JPG", files.image]]
+        .filter(function (p) { return p[1] && p[1].size; })
+        .map(function (p) {
+          return p[0] + ": " + escapeHTML(p[1].size) + " MB";
+        });
+
+      return `<td>${parts.join("<br>") || "—"}</td>`;
+    }
+
+    function cell(file) {
+      return file
+        ? `<td><a href="${escapeHTML(file.link)}" target="_blank"
                   rel="noopener noreferrer">DOWNLOAD</a></td>`
         : "<td>—</td>";
     }
@@ -721,17 +731,18 @@
       .sort(function (a, b) { return b - a; })
       .map(function (year) {
         return `<tr><td>Calendar ${year}</td>
+          ${sizeCell(years[year])}
           ${cell(years[year].pdf)}${cell(years[year].image)}</tr>`;
       })
       .join("");
 
-    const empty = `<tr><td colspan="3">
+    const empty = `<tr><td colspan="4">
       No calendars found. ${escapeHTML(yearlyError)}</td></tr>`;
 
     return `
       <table class="csv-table">
         <thead>
-          <tr><th>Calendar Year</th><th>PDF</th><th>JPG</th></tr>
+          <tr><th>Calendar Year</th><th>Size</th><th>PDF</th><th>JPG</th></tr>
         </thead>
         <tbody>${rows || empty}</tbody>
       </table>
