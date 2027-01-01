@@ -710,14 +710,10 @@
 
     });
 
-    function sizeCell(files) {
-      const parts = [["PDF", files.pdf], ["JPG", files.image]]
-        .filter(function (p) { return p[1] && p[1].size; })
-        .map(function (p) {
-          return p[0] + ": " + escapeHTML(p[1].size) + " MB";
-        });
-
-      return `<td>${parts.join("<br>") || "—"}</td>`;
+    function sizeCell(file) {
+      return file && file.size
+        ? `<td>${escapeHTML(file.size)} MB</td>`
+        : "<td>—</td>";
     }
 
     function cell(file) {
@@ -731,18 +727,18 @@
       .sort(function (a, b) { return b - a; })
       .map(function (year) {
         return `<tr><td>Calendar ${year}</td>
-          ${sizeCell(years[year])}
-          ${cell(years[year].pdf)}${cell(years[year].image)}</tr>`;
+          ${cell(years[year].pdf)}${sizeCell(years[year].pdf)}
+          ${cell(years[year].image)}${sizeCell(years[year].image)}</tr>`;
       })
       .join("");
 
-    const empty = `<tr><td colspan="4">
+    const empty = `<tr><td colspan="5">
       No calendars found. ${escapeHTML(yearlyError)}</td></tr>`;
 
     return `
       <table class="csv-table">
         <thead>
-          <tr><th>Calendar Year</th><th>Size</th><th>PDF</th><th>JPG</th></tr>
+          <tr><th>Calendar Year</th><th>PDF</th><th>Size (P)</th><th>JPG</th><th>Size (J)</th></tr>
         </thead>
         <tbody>${rows || empty}</tbody>
       </table>
