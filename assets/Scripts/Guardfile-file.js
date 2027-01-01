@@ -9,7 +9,7 @@
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vTagonyub0K84Tg9xZVxeLhQ8rfb417bTqKwSP3xzhkQ5mbnZY6mOFFdB6kK8Hl0EZtYY7t3e8qd-kO/pub?gid=51131841&single=true&output=csv";
 
   // gid of the "Calendars" tab
-  const CALENDARS_GID = "PASTE_CALENDARS_GID_HERE";
+  const CALENDARS_GID = "1259043611";
 
   const CALENDARS_CSV_URL =
     ALL_FILES_CSV_URL.replace(/gid=\d+/, "gid=" + CALENDARS_GID);
@@ -38,6 +38,9 @@
   let allFilesDataPromise = null;
   let allFilesDataTable = null;
   let calendarsLoaded = false;
+
+  // Reason the Calendars sheet could not be read (empty if it loaded)
+  let yearlyError = "";
 
   // ==========================================
   // COMMON FUNCTIONS
@@ -165,10 +168,22 @@
       parseCSV(ALL_FILES_CSV_URL),
 
       // If this sheet fails, the other tabs still load
-      parseCSV(CALENDARS_CSV_URL).catch(function (error) {
-        console.warn("Calendars sheet not loaded:", error);
-        return [];
-      })
+      parseCSV(CALENDARS_CSV_URL)
+        .then(function (rows) {
+          if (CALENDARS_GID.indexOf("PASTE_") === 0) {
+            yearlyError = "Calendars gid is not set in Guardfile-file.js";
+          } else if (!rows.length || !("Category" in rows[0])) {
+            yearlyError = "Calendars sheet is empty, not published or the gid is wrong";
+          }
+          return rows;
+        })
+        .catch(function (error) {
+          console.warn("Calendars sheet not loaded:", error);
+          yearlyError = CALENDARS_GID.indexOf("PASTE_") === 0
+            ? "Calendars gid is not set in Guardfile-file.js"
+            : "Calendars sheet is not published or the gid is wrong";
+          return [];
+        })
     ])
       .then(function (sheets) {
 
@@ -325,12 +340,18 @@
       return compareDocuments(a, b, category);
     });
 
+    // Food Policy, Paddy MSP and Proc Guidelines also show the file size
+    const showSize = YEAR_FIRST_CATEGORIES.includes(
+      normalizeCategory(category)
+    );
+
     const tableHeader = `
-      <table class="csv-table">
+      <table class="csv-table${showSize ? " has-size" : ""}">
         <thead>
           <tr>
             <th>S.No.</th>
             <th>Subject</th>
+            ${showSize ? "<th>Size</th>" : ""}
             <th>Download</th>
             <th>Share</th>
           </tr>
@@ -342,9 +363,12 @@
       return tableHeader + `
         <tbody>
           <tr>
-            <td colspan="4"
+            <td colspan="${showSize ? 5 : 4}"
                 style="text-align:center;padding:40px;">
               📁 No documents for ${escapeHTML(category)}
+              ${showSize && yearlyError
+                ? "<br><small>" + escapeHTML(yearlyError) + "</small>"
+                : ""}
             </td>
           </tr>
         </tbody>
@@ -384,6 +408,11 @@
         <tr>
           <td>${idx + 1}</td>
           <td>${subject}</td>
+          ${showSize
+            ? "<td>" + (row["File Size (MB)"]
+                ? escapeHTML(row["File Size (MB)"]) + " MB"
+                : "—") + "</td>"
+            : ""}
           <td>${downloadButton}</td>
           <td>${shareButton}</td>
         </tr>
