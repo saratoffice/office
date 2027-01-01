@@ -9,13 +9,10 @@
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vTagonyub0K84Tg9xZVxeLhQ8rfb417bTqKwSP3xzhkQ5mbnZY6mOFFdB6kK8Hl0EZtYY7t3e8qd-kO/pub?gid=51131841&single=true&output=csv";
 
   // gid of the "Calendars" tab
-  const CALENDARS_GID = "1259043611";
+  const CALENDARS_GID = "PASTE_CALENDARS_GID_HERE";
 
   const CALENDARS_CSV_URL =
     ALL_FILES_CSV_URL.replace(/gid=\d+/, "gid=" + CALENDARS_GID);
-
-  const GOVT_CALENDARS_URL =
-    "https://raw.githubusercontent.com/saratoffice/office/main/calendars.html";
 
   const CATEGORIES = [
     "Acts",
@@ -37,7 +34,7 @@
   let allFilesData = [];
   let allFilesDataPromise = null;
   let allFilesDataTable = null;
-  let calendarsLoaded = false;
+  let calendarRows = [];
 
   // Reason the Calendars sheet could not be read (empty if it loaded)
   let yearlyError = "";
@@ -186,6 +183,11 @@
         })
     ])
       .then(function (sheets) {
+
+        // Kept separately for the Govt. Calendars tab
+        calendarRows = sheets[1].filter(function (row) {
+          return normalizeCategory(row["Category"]) === "calendars";
+        });
 
         // Calendars themselves stay out of the document tabs
         const yearly = sheets[1].filter(function (row) {
@@ -683,80 +685,75 @@
   // GOVERNMENT CALENDARS
   // ==========================================
 
+  function buildCalendarHTML() {
+
+    const years = {};
+
+    calendarRows.forEach(function (row) {
+
+      const name = String(row["Subject"] || "").trim();
+      const id = String(row["Download ID"] || "").trim();
+      const year = (name.match(/20\d{2}/) || [])[0];
+      const ext = (name.match(/\.(pdf|jpe?g|png)$/i) || [])[1];
+
+      if (!id || !year || !ext) return;
+
+      const type = ext.toLowerCase() === "pdf" ? "pdf" : "image";
+
+      years[year] = years[year] || {};
+
+      // With two files of one type, the latest one (has a Short Name) wins
+      if (!years[year][type] || row["Short Name"]) {
+        years[year][type] =
+          "https://saratrout.in/downloads/Calendars/" + id;
+      }
+
+    });
+
+    function cell(link) {
+      return link
+        ? `<td><a href="${escapeHTML(link)}" target="_blank"
+                  rel="noopener noreferrer">DOWNLOAD</a></td>`
+        : "<td>—</td>";
+    }
+
+    const rows = Object.keys(years)
+      .sort(function (a, b) { return b - a; })
+      .map(function (year) {
+        return `<tr><td>Calendar ${year}</td>
+          ${cell(years[year].pdf)}${cell(years[year].image)}</tr>`;
+      })
+      .join("");
+
+    const empty = `<tr><td colspan="3">
+      No calendars found. ${escapeHTML(yearlyError)}</td></tr>`;
+
+    return `
+      <table class="csv-table">
+        <thead>
+          <tr><th>Calendar Year</th><th>PDF</th><th>JPG</th></tr>
+        </thead>
+        <tbody>${rows || empty}</tbody>
+      </table>
+    `;
+  }
+
   function loadGovtCalendars() {
 
-    const calendarContainer = document.getElementById(
-      "tab-Govt Calendars"
+    const placeholder = document.querySelector(
+      "[id='tab-Govt Calendars'] .csv-table-placeholder"
     );
 
-    if (!calendarContainer) return;
+    if (!placeholder) return;
 
-    const placeholder = calendarContainer.querySelector(
-      ".csv-table-placeholder"
-    );
+    loadAllFilesData()
 
-    if (!placeholder || calendarsLoaded) return;
-
-    placeholder.innerHTML = `
-      <div style="text-align:center;padding:40px;">
-        📅 Loading Government Calendars...
-      </div>
-    `;
-
-    fetch(GOVT_CALENDARS_URL)
-
-      .then(function (response) {
-
-        if (!response.ok) {
-          throw new Error("Network response was not ok");
-        }
-
-        return response.text();
-
-      })
-
-      .then(function (html) {
-
-        const parser = new DOMParser();
-
-        const doc = parser.parseFromString(html, "text/html");
-
-        const calendarSection = doc.querySelector(
-          ".govt-calendars-section"
-        );
-
-        if (calendarSection) {
-
-          placeholder.innerHTML = calendarSection.outerHTML;
-
-        } else {
-
-          placeholder.innerHTML = html;
-
-        }
-
-        calendarsLoaded = true;
-
+      .then(function () {
+        placeholder.innerHTML = buildCalendarHTML();
       })
 
       .catch(function (error) {
-
-        console.error("Error loading Govt. Calendars:", error);
-
-        placeholder.innerHTML = `
-          <div style="text-align:center;padding:50px;">
-            <h2 style="color:#0083ed;font-size:28pt;">
-              GOVT. CALENDARS
-            </h2>
-            <p style="color:#666;">
-              ⚠️ Unable to load calendars.
-            </p>
-            <p style="color:#999;">
-              ${escapeHTML(error.message)}
-            </p>
-          </div>
-        `;
-
+        showErrorMessage(error.message);
       });
 
   }
