@@ -56,9 +56,14 @@
     document.head.appendChild(script);
   }
 
-  // Find the row whose column matches the value, then go to its Link
-  function redirectFromSheet(csvUrl, column, value) {
-    Papa.parse(csvUrl, {
+  // Look through the sheets in turn, then go to the matching row's Link
+  function redirectFromSheet(csvUrls, column, value) {
+    if (csvUrls.length === 0) {
+      show("File not found.");
+      return;
+    }
+
+    Papa.parse(csvUrls[0], {
       download: true,
       header: true,
       skipEmptyLines: true,
@@ -74,7 +79,7 @@
         if (/^https:\/\/(docs|drive)\.google\.com\//.test(link)) {
           window.location.replace(link);
         } else {
-          show("File not found.");
+          redirectFromSheet(csvUrls.slice(1), column, value);
         }
       },
 
@@ -84,11 +89,11 @@
     });
   }
 
-  function start(csvUrl, column, value) {
+  function start(csvUrls, column, value) {
     whenReady(function () {
       show("Preparing your download...");
       loadPapaParse(function () {
-        redirectFromSheet(csvUrl, column, value.toLowerCase());
+        redirectFromSheet(csvUrls, column, value.toLowerCase());
       });
     });
   }
@@ -103,7 +108,7 @@
   const documentMatch = path.match(/^\/downloads\/[^\/]+\/(FID-\d+)\/?$/i);
 
   if (documentMatch) {
-    start(ALL_FILES_CSV_URL, "Download ID", documentMatch[1]);
+    start([ALL_FILES_CSV_URL, CALENDARS_CSV_URL], "Download ID", documentMatch[1]);
     return;
   }
 
@@ -111,7 +116,7 @@
   const calendarMatch = path.match(/^\/([^\/]+\.(?:pdf|jpe?g|png))$/i);
 
   if (calendarMatch) {
-    start(CALENDARS_CSV_URL, "Short Name", calendarMatch[1]);
+    start([CALENDARS_CSV_URL], "Short Name", calendarMatch[1]);
     return;
   }
 
