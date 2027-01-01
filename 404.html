@@ -16,14 +16,14 @@
   // CONFIGURATION
   // ==========================================
 
-  // gid of the "Calendars" tab: the number after #gid= in the browser address
-  const CALENDARS_GID = "PASTE_CALENDARS_GID_HERE";
+  // The Calendars gid is read from this script, so it is set in one place only
+  const SITE_SCRIPT = "/assets/Scripts/Guardfile-file.js";
 
   const PUBLISHED =
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vTagonyub0K84Tg9xZVxeLhQ8rfb417bTqKwSP3xzhkQ5mbnZY6mOFFdB6kK8Hl0EZtYY7t3e8qd-kO/pub?single=true&output=csv&gid=";
 
   const ALL_FILES_CSV_URL = PUBLISHED + "51131841";
-  const CALENDARS_CSV_URL = PUBLISHED + CALENDARS_GID;
+  const CALENDARS_CSV_URL = "calendars"; // real address filled in later
 
   const PAPAPARSE_URL =
     "https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js";
@@ -102,11 +102,34 @@
     });
   }
 
+  function getCalendarsGid() {
+    return fetch(SITE_SCRIPT, { cache: "no-cache" })
+      .then(function (response) {
+        if (!response.ok) throw new Error("Script not found");
+        return response.text();
+      })
+      .then(function (code) {
+        const match = code.match(/CALENDARS_GID\s*=\s*["'](\d+)["']/);
+        if (!match) throw new Error("Gid not found");
+        return match[1];
+      });
+  }
+
   function start(csvUrls, columns, value) {
     whenReady(function () {
       show("Preparing your download...");
+
       loadPapaParse(function () {
-        redirectFromSheet(csvUrls, columns, value.toLowerCase());
+        getCalendarsGid()
+          .then(function (gid) {
+            const urls = csvUrls.map(function (url) {
+              return url === CALENDARS_CSV_URL ? PUBLISHED + gid : url;
+            });
+            redirectFromSheet(urls, columns, value.toLowerCase());
+          })
+          .catch(function (error) {
+            show("Could not read the Calendars gid: " + error.message);
+          });
       });
     });
   }
