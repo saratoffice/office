@@ -6,7 +6,7 @@
   // ==========================================
 
   // gid of the "Calendars" tab: the number after #gid= in the browser address
-  const CALENDARS_GID = "PASTE_CALENDARS_GID_HERE";
+  const CALENDARS_GID = "1259043611";
 
   const PUBLISHED =
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vTagonyub0K84Tg9xZVxeLhQ8rfb417bTqKwSP3xzhkQ5mbnZY6mOFFdB6kK8Hl0EZtYY7t3e8qd-kO/pub?single=true&output=csv&gid=";
