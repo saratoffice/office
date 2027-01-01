@@ -57,7 +57,7 @@
   }
 
   // Look through the sheets in turn, then go to the matching row's Link
-  function redirectFromSheet(csvUrls, column, value) {
+  function redirectFromSheet(csvUrls, columns, value) {
     if (csvUrls.length === 0) {
       show("File not found.");
       return;
@@ -70,7 +70,9 @@
 
       complete: function (results) {
         const row = results.data.find(function (r) {
-          return String(r[column] || "").trim().toLowerCase() === value;
+          return columns.some(function (column) {
+            return String(r[column] || "").trim().toLowerCase() === value;
+          });
         });
 
         const link = row ? String(row["Link"] || "").trim() : "";
@@ -79,7 +81,7 @@
         if (/^https:\/\/(docs|drive)\.google\.com\//.test(link)) {
           window.location.replace(link);
         } else {
-          redirectFromSheet(csvUrls.slice(1), column, value);
+          redirectFromSheet(csvUrls.slice(1), columns, value);
         }
       },
 
@@ -89,11 +91,11 @@
     });
   }
 
-  function start(csvUrls, column, value) {
+  function start(csvUrls, columns, value) {
     whenReady(function () {
       show("Preparing your download...");
       loadPapaParse(function () {
-        redirectFromSheet(csvUrls, column, value.toLowerCase());
+        redirectFromSheet(csvUrls, columns, value.toLowerCase());
       });
     });
   }
@@ -104,11 +106,15 @@
 
   const path = window.location.pathname;
 
-  // 1. Document links: /downloads/FoodPolicy/FID-0001
-  const documentMatch = path.match(/^\/downloads\/[^\/]+\/(FID-\d+)\/?$/i);
+  // 1. ID links: /downloads/FoodPolicy/FPL-0001 or .../FID-0001
+  const idMatch = path.match(/^\/downloads\/[^\/]+\/([A-Z]{3}-\d+)\/?$/i);
 
-  if (documentMatch) {
-    start([ALL_FILES_CSV_URL, CALENDARS_CSV_URL], "Download ID", documentMatch[1]);
+  if (idMatch) {
+    const sheets = /^FID-/i.test(idMatch[1])
+      ? [ALL_FILES_CSV_URL, CALENDARS_CSV_URL]
+      : [CALENDARS_CSV_URL];
+
+    start(sheets, ["Download ID", "Old ID"], idMatch[1]);
     return;
   }
 
@@ -116,7 +122,7 @@
   const calendarMatch = path.match(/^\/([^\/]+\.(?:pdf|jpe?g|png))$/i);
 
   if (calendarMatch) {
-    start([CALENDARS_CSV_URL], "Short Name", calendarMatch[1]);
+    start([CALENDARS_CSV_URL], ["Short Name"], calendarMatch[1]);
     return;
   }
 
