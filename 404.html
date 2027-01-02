@@ -36,6 +36,8 @@
     .btn:hover { transform: translateY(-2px); }
     .primary { background: #0066b3; color: #fff; }
     .secondary { background: #fff; color: #0066b3; }
+    .done .ring { animation: none; border-color: #2e7d32; }
+    .done .symbol { color: #2e7d32; }
     .error .ring { animation: none; border-color: #fdecea; }
     .error .symbol { color: #d32f2f; }
     @keyframes spin { to { transform: rotate(360deg); } }
@@ -53,12 +55,21 @@
     <p class="hint" id="hint">Your file will download automatically. Please check your Downloads folder.</p>
     <div class="actions">
       <button class="btn primary" type="button" onclick="location.reload()">Try again</button>
-      <a class="btn secondary" href="/">Go to Home</a>
+      <button class="btn secondary" type="button" onclick="closeTab()">Close Tab</button>
     </div>
   </main>
 
 
 <script>
+  // Browsers may refuse to close some tabs, so tell the visitor what to do
+  function closeTab() {
+    window.close();
+    setTimeout(function () {
+      document.getElementById("hint").textContent =
+        "Your browser blocked this. Please close the tab yourself.";
+    }, 300);
+  }
+
   // Switch the card to its error look when the message reports a problem
   new MutationObserver(function () {
     const text = document.getElementById("message").textContent;
@@ -67,7 +78,12 @@
       document.getElementById("card").classList.add("error");
       document.getElementById("symbol").textContent = "!";
       document.getElementById("hint").textContent =
-        "Please try again, or go to the home page.";
+        "Please try again, or close this tab.";
+    } else if (/started/i.test(text)) {
+      document.getElementById("card").classList.add("done");
+      document.getElementById("symbol").textContent = "\u2713";
+      document.getElementById("hint").textContent =
+        "Check your Downloads folder, then close this tab.";
     }
   }).observe(document.getElementById("message"), { childList: true });
 </script>
@@ -154,6 +170,7 @@
 
         // Only ever redirect to Google
         if (/^https:\/\/(docs|drive)\.google\.com\//.test(link)) {
+          show("Download started");
           window.location.replace(link);
         } else {
           redirectFromSheet(csvUrls.slice(1), columns, value);
