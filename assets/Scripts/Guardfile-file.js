@@ -9,7 +9,7 @@
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vTagonyub0K84Tg9xZVxeLhQ8rfb417bTqKwSP3xzhkQ5mbnZY6mOFFdB6kK8Hl0EZtYY7t3e8qd-kO/pub?gid=51131841&single=true&output=csv";
 
   // gid of the "Calendars" tab
-  const CALENDARS_GID = "1259043611";
+  const CALENDARS_GID = "PASTE_CALENDARS_GID_HERE";
 
   const CALENDARS_CSV_URL =
     ALL_FILES_CSV_URL.replace(/gid=\d+/, "gid=" + CALENDARS_GID);
@@ -534,7 +534,14 @@
 
         // Latest date first
 
-        const sortedData = [...data].sort(function (a, b) {
+        // ALL FILES leaves out Paddy MSP, Proc Guidelines and Food Policy
+        const otherFiles = data.filter(function (row) {
+          return !YEAR_FIRST_CATEGORIES.includes(
+            normalizeCategory(row["Category"])
+          );
+        });
+
+        const sortedData = otherFiles.sort(function (a, b) {
 
           if (!a.SortDate && !b.SortDate) return 0;
 
