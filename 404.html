@@ -5,9 +5,73 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Downloading | Sarat Office</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+      font-family: 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #4158d0, #c850c0 50%, #ffcc70);
+    }
+    .card {
+      width: 100%; max-width: 440px; padding: 40px 30px; text-align: center; background: #fff;
+      border-radius: 20px; box-shadow: 0 25px 60px rgba(10, 30, 60, 0.35); animation: rise 0.6s ease both;
+    }
+    .brand { font-size: 13px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: #0066b3; }
+    .icon {
+      position: relative; width: 96px; height: 96px; margin: 28px auto;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ring {
+      position: absolute; inset: 0; border-radius: 50%; border: 5px solid #e8f0fe;
+      border-top-color: #0066b3; animation: spin 1s linear infinite;
+    }
+    .symbol { font-size: 40px; font-weight: 700; color: #0066b3; }
+    #message { font-size: 20px; font-weight: 700; color: #0a1e3c; }
+    .hint { margin-top: 10px; font-size: 14px; line-height: 1.6; color: #5b6b82; }
+    .actions { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+    .btn {
+      padding: 12px 24px; border-radius: 30px; border: 2px solid #0066b3; cursor: pointer;
+      font: 700 14px 'Segoe UI', Roboto, sans-serif; text-decoration: none; transition: transform 0.2s;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .primary { background: #0066b3; color: #fff; }
+    .secondary { background: #fff; color: #0066b3; }
+    .error .ring { animation: none; border-color: #fdecea; }
+    .error .symbol { color: #d32f2f; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes rise { from { opacity: 0; transform: translateY(30px); } }
+  </style>
 </head>
-<body style="font-family:sans-serif;text-align:center;padding:40px;">
-  <p id="message">Preparing your download...</p>
+<body>
+  <main class="card" id="card">
+    <div class="brand">Sarat Office</div>
+    <div class="icon">
+      <div class="ring"></div>
+      <div class="symbol" id="symbol">&#8595;</div>
+    </div>
+    <p id="message">Preparing your download...</p>
+    <p class="hint" id="hint">Your file will download automatically. Please check your Downloads folder.</p>
+    <div class="actions">
+      <button class="btn primary" type="button" onclick="location.reload()">Try again</button>
+      <a class="btn secondary" href="/">Go to Home</a>
+    </div>
+  </main>
+
+
+<script>
+  // Switch the card to its error look when the message reports a problem
+  new MutationObserver(function () {
+    const text = document.getElementById("message").textContent;
+
+    if (/not found|could not|invalid/i.test(text)) {
+      document.getElementById("card").classList.add("error");
+      document.getElementById("symbol").textContent = "!";
+      document.getElementById("hint").textContent =
+        "Please try again, or go to the home page.";
+    }
+  }).observe(document.getElementById("message"), { childList: true });
+</script>
+
 <script>
 (function () {
   "use strict";
